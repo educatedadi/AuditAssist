@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AuditAssist — Agentic AI Audit Tool</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f4f6f9; color: #222; }
+  header { background: #1a3c6e; color: white; padding: 16px 32px;
+           display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 1.4rem; }
+  header span { font-size: 0.85rem; opacity: 0.75; }
+  .container { max-width: 1100px; margin: 32px auto; padding: 0 24px; }
+  .card { background: white; border-radius: 10px; padding: 24px;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 24px; }
+  .card h2 { font-size: 1.1rem; margin-bottom: 16px; color: #1a3c6e; }
+  label { display: block; font-size: 0.85rem; font-weight: 600;
+          margin-bottom: 4px; margin-top: 12px; }
+  input, textarea, select {
+    width: 100%; padding: 9px 12px; border: 1px solid #ddd;
+    border-radius: 6px; font-size: 0.9rem; font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 140px; }
+  button { margin-top: 16px; padding: 10px 24px; background: #1a3c6e;
+           color: white; border: none; border-radius: 6px;
+           font-size: 0.9rem; cursor: pointer; }
+  button:hover { background: #2e75b6; }
+  button:disabled { background: #aaa; cursor: not-allowed; }
+  .risk-HIGH   { color: #c0392b; font-weight: 700; }
+  .risk-MEDIUM { color: #d35400; font-weight: 700; }
+  .risk-LOW    { color: #27ae60; font-weight: 700; }
+  .obs-card { border-left: 4px solid #1a3c6e; padding: 12px 16px;
+              background: #f8faff; border-radius: 0 8px 8px 0;
+              margin-bottom: 12px; }
+  .obs-card.HIGH   { border-color: #c0392b; background: #fff5f5; }
+  .obs-card.MEDIUM { border-color: #d35400; background: #fff8f0; }
+  .obs-card.LOW    { border-color: #27ae60; background: #f0fff4; }
+  .summary-box { background: #eef3fb; border-radius: 8px;
+                 padding: 16px; white-space: pre-wrap; line-height: 1.7;
+                 font-size: 0.92rem; }
+  .qa-pair { margin-bottom: 12px; }
+  .qa-q { font-weight: 600; color: #1a3c6e; }
+  .qa-a { margin-top: 4px; line-height: 1.6; font-size: 0.9rem; }
+  .spinner { display:none; margin-top:12px; font-size:0.9rem; color:#666; }
+  .sessions-list { list-style: none; }
+  .sessions-list li { padding: 8px 12px; border-bottom: 1px solid #eee;
+                      cursor: pointer; font-size: 0.9rem; }
+  .sessions-list li:hover { background: #f0f4ff; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media(max-width:700px){ .two-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🔍 AuditAssist</h1>
+    <span>Agentic AI for Audit Automation · Powered by Google Gemini</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Run Audit -->
+  <div class="card">
+    <h2>▶ Run New Audit</h2>
+    <div class="two-col">
+      <div>
+        <label>Legal Entity / Company Name</label>
+        <input id="entity" placeholder="e.g. American Express India Pvt. Ltd." />
+        <label>Audit Period</label>
+        <input id="period" placeholder="e.g. FY 2024-25 Q3" />
+      </div>
+      <div>
+        <label>Financial Data (paste CSV, table, or describe figures)</label>
+        <textarea id="fin_data" placeholder="e.g.
+Revenue: 45,00,000
+Expenses: 38,50,000
+Net Profit: 5,80,000
+Accounts Payable: 12,00,000
+Accounts Receivable: 22,00,000
+Cash Balance: 8,00,000
+Notable: Large one-time payment to vendor XYZ of 4,00,000 in Dec"></textarea>
+      </div>
+    </div>
+    <button id="runBtn" onclick="runAudit()">🚀 Run Audit Pipeline</button>
+    <div class="spinner" id="runSpinner">⏳ Running 4-agent pipeline (Extract → Cross-check → Observations → Summary)…</div>
+  </div>
+
+  <!-- Results -->
+  <div id="results" style="display:none">
+    <div class="card">
+      <h2>📋 Executive Summary</h2>
+      <div class="summary-box" id="summaryBox"></div>
+    </div>
+    <div class="card">
+      <h2>⚠️ Audit Observations</h2>
+      <div id="obsContainer"></div>
+    </div>
+    <div class="card">
+      <h2>🔎 Cross-Check Results</h2>
+      <div id="crosscheckBox"></div>
+    </div>
+    <!-- Q&A -->
+    <div class="card">
+      <h2>💬 Ask the Audit AI</h2>
+      <label>Ask a question about this audit session</label>
+      <input id="qaInput" placeholder="e.g. What is the highest risk finding? What should management prioritise?" />
+      <button onclick="askQuestion()">Ask</button>
+      <div class="spinner" id="qaSpinner">⏳ Thinking…</div>
+      <div id="qaHistory" style="margin-top:16px"></div>
+    </div>
+  </div>
+
+  <!-- Past Sessions -->
+  <div class="card">
+    <h2>📂 Past Audit Sessions</h2>
+    <button onclick="loadSessions()" style="margin-top:0;margin-bottom:12px">Refresh</button>
+    <ul class="sessions-list" id="sessionsList">
+      <li style="color:#999">Click Refresh to load sessions.</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+let currentSessionId = null;
+
+async function runAudit() {
+  const entity   = document.getElementById("entity").value.trim();
+  const period   = document.getElementById("period").value.trim();
+  const fin_data = document.getElementById("fin_data").value.trim();
+  if (!entity || !period || !fin_data) {
+    alert("Please fill in all fields."); return;
+  }
+  document.getElementById("runBtn").disabled = true;
+  document.getElementById("runSpinner").style.display = "block";
+  document.getElementById("results").style.display = "none";
+
+  try {
+    const res  = await fetch("/audit/run", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ entity, period, financial_data: fin_data })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Server error");
+
+    currentSessionId = data.session_id;
+
+    // Summary
+    document.getElementById("summaryBox").textContent = data.summary;
+
+    // Observations
+    const obsC = document.getElementById("obsContainer");
+    obsC.innerHTML = "";
+    (data.observations || []).forEach(obs => {
+      const d = document.createElement("div");
+      d.className = `obs-card ${obs.risk_level || ""}`;
+      d.innerHTML = `
+        <div><span class="risk-${obs.risk_level}">[${obs.risk_level}]</span>
+             &nbsp;<strong>${obs.area}</strong></div>
+        <div style="margin-top:6px;font-size:0.9rem">${obs.finding}</div>
+        <div style="margin-top:6px;font-size:0.85rem;color:#555">
+          💡 <em>${obs.recommendation}</em></div>`;
+      obsC.appendChild(d);
+    });
+
+    // Cross-check
+    const cc = data.crosscheck || {};
+    const ccBox = document.getElementById("crosscheckBox");
+    let html = `<p><strong>Overall Risk:</strong>
+      <span class="risk-${cc.overall_risk}">${cc.overall_risk || "N/A"}</span></p>`;
+    if (cc.anomalies && cc.anomalies.length) {
+      html += `<p style="margin-top:10px"><strong>Anomalies:</strong></p><ul style="margin-top:6px;padding-left:20px">`;
+      cc.anomalies.forEach(a => {
+        html += `<li style="margin-bottom:4px;font-size:0.9rem">
+          <span class="risk-${a.severity}">[${a.severity}]</span>
+          <strong>${a.field}</strong>: ${a.issue}</li>`;
+      });
+      html += "</ul>";
+    }
+    if (cc.checks_passed && cc.checks_passed.length) {
+      html += `<p style="margin-top:10px;font-size:0.85rem;color:#27ae60">
+        ✅ Passed: ${cc.checks_passed.join(" · ")}</p>`;
+    }
+    ccBox.innerHTML = html;
+
+    document.getElementById("results").style.display = "block";
+    document.getElementById("qaHistory").innerHTML = "";
+  } catch(e) {
+    alert("Error: " + e.message);
+  } finally {
+    document.getElementById("runBtn").disabled = false;
+    document.getElementById("runSpinner").style.display = "none";
+  }
+}
+
+async function askQuestion() {
+  const q = document.getElementById("qaInput").value.trim();
+  if (!q || !currentSessionId) {
+    alert("Run an audit first, then ask a question."); return;
+  }
+  document.getElementById("qaSpinner").style.display = "block";
+  try {
+    const res  = await fetch("/audit/query", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ session_id: currentSessionId, question: q })
+    });
+    const data = await res.json();
+    const hist = document.getElementById("qaHistory");
+    const div  = document.createElement("div");
+    div.className = "qa-pair";
+    div.innerHTML = `<div class="qa-q">Q: ${q}</div>
+                     <div class="qa-a">A: ${data.answer}</div>`;
+    hist.prepend(div);
+    document.getElementById("qaInput").value = "";
+  } catch(e) {
+    alert("Error: " + e.message);
+  } finally {
+    document.getElementById("qaSpinner").style.display = "none";
+  }
+}
+
+async function loadSessions() {
+  const res  = await fetch("/audit/sessions");
+  const data = await res.json();
+  const list = document.getElementById("sessionsList");
+  if (!data.length) {
+    list.innerHTML = "<li style='color:#999'>No sessions yet.</li>"; return;
+  }
+  list.innerHTML = data.map(s =>
+    `<li onclick="loadSession(${s.id})">
+       #${s.id} · <strong>${s.entity}</strong> · ${s.period} · ${s.created_at}
+     </li>`
+  ).join("");
+}
+
+async function loadSession(id) {
+  const res  = await fetch(`/audit/sessions/${id}`);
+  const data = await res.json();
+  currentSessionId = id;
+  document.getElementById("summaryBox").textContent = data.session.summary;
+  const obsC = document.getElementById("obsContainer");
+  obsC.innerHTML = "";
+  (data.observations || []).forEach(obs => {
+    const d = document.createElement("div");
+    d.className = `obs-card ${obs.risk_level || ""}`;
+    d.innerHTML = `
+      <div><span class="risk-${obs.risk_level}">[${obs.risk_level}]</span>
+           &nbsp;<strong>${obs.area}</strong></div>
+      <div style="margin-top:6px;font-size:0.9rem">${obs.finding}</div>
+      <div style="margin-top:6px;font-size:0.85rem;color:#555">
+        💡 <em>${obs.recommendation}</em></div>`;
+    obsC.appendChild(d);
+  });
+  document.getElementById("crosscheckBox").innerHTML =
+    "<em>Cross-check data not stored. Re-run audit for details.</em>";
+  const hist = document.getElementById("qaHistory");
+  hist.innerHTML = "";
+  (data.qa_history || []).forEach(qa => {
+    const div = document.createElement("div");
+    div.className = "qa-pair";
+    div.innerHTML = `<div class="qa-q">Q: ${qa.question}</div>
+                     <div class="qa-a">A: ${qa.answer}</div>`;
+    hist.appendChild(div);
+  });
+  document.getElementById("results").style.display = "block";
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
