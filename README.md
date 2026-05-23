@@ -49,31 +49,30 @@ Each agent runs on its **own Gemini API key** to maximise free-tier quota.
 
 ### ▶ Run New Audit
 <!-- Add screenshot here -->
-> _Screenshot coming soon_
+<img width="1366" height="458" alt="screencapture-1audit assist hero" src="https://github.com/user-attachments/assets/a0457c07-9fb4-4c4e-8255-3a0adb9b5335" />
 
 ---
 
 ### ⚠️ Audit Observations
 <!-- Add screenshot here -->
-> _Screenshot coming soon_
+<img width="1366" height="710" alt="screencapture-127-0-0-1-8000-2026-05-23-15_11_20 (1)" src="https://github.com/user-attachments/assets/d6a4f835-a56d-46d6-a65f-8b4294524ee6" />
 
 ---
 
 ### 🔎 Cross-Check Results
 <!-- Add screenshot here -->
-> _Screenshot coming soon_
+<img width="1366" height="504" alt="screencapture-crosscheck" src="https://github.com/user-attachments/assets/176bfa1e-996b-4216-b49e-6b74de8ec074" />
 
 ---
 
 ### 💬 Ask the Audit AI
 <!-- Add screenshot here -->
-> _Screenshot coming soon_
-
+<img width="1366" height="256" alt="screencapture-ask the audit" src="https://github.com/user-attachments/assets/a09bcc1a-2ecb-456a-8078-0c5ab5a401d1" />
 ---
 
 ### 📂 Past Audit Sessions
 <!-- Add screenshot here -->
-> _Screenshot coming soon_
+<img width="1366" height="227" alt="screencapture-past audit session" src="https://github.com/user-attachments/assets/2ede1eb5-c592-4b68-b212-df66901abab9" />
 
 ---
 
@@ -98,7 +97,6 @@ AuditAssist/
 ├── static/
 │   └── index.html       # Frontend UI (served by FastAPI at localhost:8000)
 ├── .env                 # Your 4 Gemini API keys (create from .env.example)
-├── .env.example         # Template for environment variables
 ├── requirements.txt     # Python dependencies
 └── audit.db             # SQLite database (auto-created on first run)
 ```
